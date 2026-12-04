@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Day-1 Studio Lab, prepared for Kenko</title>
+<style>
+:root{--ink:#0b3c49;--tx:#18242b;--mu:#5a6b73;--bg:#eef3f4;--pn:#fff;--ln:#d3dde0;--ok:#1b7a4b;--hold:#a86400;--bad:#b3261e;--sage:#7fa99b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg)}
+h1,h2,h3{font-family:"Iowan Old Style",Georgia,serif;font-weight:600;margin:0}h1{font-size:24px}h2{font-size:21px;margin-bottom:4px}h3{font-size:16px;margin:0 0 8px}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+header small{display:block;color:#b8d3d8}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+button,select{font:inherit;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+button:hover{background:#e3eff1}button.p{background:var(--ink);color:#fff}button.on{background:var(--ink);color:#fff}button.f{border-color:var(--hold);color:var(--hold)}button.s{padding:3px 9px;font-size:13px}
+button:focus-visible,select:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.pill{font-size:12px;padding:1px 8px;border-radius:99px;margin-left:6px;border:1px solid}.real{color:var(--ok);border-color:var(--ok)}.sim{color:var(--hold);border-color:var(--hold)}
+.badge{font-size:12px;background:#12505f;padding:2px 9px;border-radius:99px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--ln);vertical-align:top}th{font-weight:600;color:var(--mu);font-size:13px}
+.note{border-left:5px solid var(--ok);background:#fff;padding:10px 14px;margin-bottom:14px;border-radius:0 8px 8px 0}.note.blocked,.note.dlq{border-color:var(--bad)}.note.held,.note.ignored{border-color:var(--hold)}
+.bar{height:10px;background:#dfe8ea;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sage)}
+.fn{display:flex;gap:6px;margin:10px 0}.fn div{flex:1;padding:10px 6px;text-align:center;border-radius:6px;background:#dfe8ea;font-size:13px}.fn .d{background:var(--ink);color:#fff}.fn .c{background:var(--sage);color:#06242b;font-weight:600}
+.k{font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad)}.hold{color:var(--hold)}.mu{color:var(--mu);font-size:13px}code{background:#e6eef0;padding:1px 5px;border-radius:4px;font-size:13px}
+.hood{background:#102a33;color:#e6f1f3;border-radius:12px;padding:16px;margin-top:20px}.hood table td,.hood table th{border-color:#27434d}.hood th{color:#9cc2ca}.hood button{background:#173943;color:#e6f1f3;border-color:#4f7783}.hood button.on{background:#e6f1f3;color:#102a33}.hood code{background:#1d414c}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style></head><body>
+<header><div><h1>Day-1 Studio Lab</h1><small>Prepared for Kenko. A fictional studio with synthetic data; nothing here is a real customer or integration.</small></div>
+<div class="row"><span class="badge">Encrypted upload</span><span class="badge" id="ret">Deleted in 30 days</span><span class="badge" id="aud"></span>
+<label>Role <select id="role" onchange="S.role=this.value;if(S.role=='CEO')S.lens='exec';R()"><option>Owner</option><option>Specialist</option><option>CEO</option></select></label>
+<button id="lensb" onclick="S.lens=S.lens=='exec'?'hood':'exec';R()"></button><button onclick="S=init();document.getElementById('role').value='Owner';R()">Reset demo</button></div></header>
+<main id="app"></main>
+<script>
+const NAMES=['Ingest','Migration pre-flight','Shadow billing and cutover','Approve and go live','Control tower'],STG=['Ingested','Pre-flight passed','Shadow billing matched','Approved','Live'];
+const EV=['','ingest.completed','preflight.passed','shadow.matched','approvals.signed','cutover.completed'];
+const init=()=>({scr:0,lens:'exec',role:'Owner',seq:0,ver:0,n:0,seen:{},buf:[],dlq:[],led:[],applied:[],audit:0,note:null,tab:'led',replay:'',last:null,
+ ext:false,tokPct:100,stripe:true,billRun:false,quiet:false,
+ f:[{n:'Class descriptions',v:'38 classes',r:'low',c:.94},{n:'Pricing, 10-class pack',v:'$180',r:'high',c:.91},{n:'Cancellation window',v:'12 hours',r:'high',c:.88},{n:'Pack expiry',v:'90 days',r:'high',c:.79},{n:'Liability waiver',v:'Standard v2',r:'high',c:.83},{n:'Late-cancel fee',v:'$10',r:'high',c:.86},{n:'Intro offer',v:'First class free',r:'low',c:.81},{n:'Brand colours',v:'Teal and sand',r:'low',c:.96}],
+ exc:[{id:'e1',k:'fam',t:'Shared household email: A. Rao and S. Rao',a:'Keep separate'},{id:'e2',k:'dup',t:'Possible duplicate: Priya S. and Priya Sharma (same phone and birth date)',a:'Merge'}],merges:[],decided:0});
+let S=init();const need=f=>f.r=='high'||f.c<.85,left=()=>S.f.filter(f=>need(f)&&!f.ap).length,locked=()=>S.seq>=4;
+const tag=r=>`<span class="pill ${r?'real':'sim'}">${r?'Real logic':'Simulated'}</span>`;
+function L(ev,k,m){S.led.unshift({id:ev.id,k,m,v:S.ver});S.audit++}
+function say(k,m,fix){S.note={k,m,fix}}
+function gate(n){const e=S.exc.length;
+ if(n==4&&left())return{code:'APPROVAL_REQUIRED',msg:`Go-live blocked: ${left()} pricing and policy decisions have no sign-off. Confidence never waives them.`,fix:'Approve them on the Approve and go live screen.'};
+ if(n==5){if(e)return{code:'RECON_MISMATCH',msg:`Cutover blocked: ${214-e} active memberships in Kenko vs 214 in the export (${e} unmatched).`,fix:'Resolve them in the exception queue.'};
+  if(S.tokPct<100)return{code:'CUTOVER_HOLD',msg:`Cutover on hold: card-token transfer ${S.tokPct}% confirmed.`,fix:'The hold clears when tokens confirm, usually within hours. Resume the transfer.'};
+  if(!S.stripe)return{code:'STRIPE_STALL',msg:'Cutover blocked: Stripe has been unconnected for 36 hours.',fix:'A human reaches the owner now. This is a money issue, so no video.'}}return null}
+function deliver(ev){
+ if(S.seen[ev.id]){L(ev,'ignored','Duplicate ignored');return say('ignored',`Duplicate ignored. ${ev.id} was already applied, so nothing changed.`)}
+ if(ev.ver<S.ver&&!ev.held){S.dlq.push({ev,r:{code:'STALE_VERSION',msg:`Built on record v${ev.ver}, record is v${S.ver}.`,fix:'Replay to rebuild on the current version.'}});L(ev,'dlq','Stale version, sent to the dead-letter queue');return say('dlq','Stale version: sent to the dead-letter queue.','Replay it from the Under the hood view.')}
+ if(ev.seq<=S.seq){L(ev,'ignored','Stage already applied');return say('ignored','That stage is already applied, so the late event was ignored.')}
+ if(ev.seq>S.seq+1){if(!S.buf.find(b=>b.id==ev.id))S.buf.push({...ev,held:1});L(ev,'held','Held until '+EV[S.seq+1]);return say('held',`${EV[ev.seq]} arrived early and is held until ${EV[S.seq+1]} is applied.`)}
+ const g=gate(ev.seq);if(g){S.dlq.push({ev,r:g});L(ev,'blocked',g.code);return say('blocked',g.code+': '+g.msg,g.fix)}
+ S.seq=ev.seq;S.ver++;S.seen[ev.id]=1;S.applied.push(ev);L(ev,'applied','Applied, record now v'+S.ver);say('applied',`${EV[ev.seq]} applied. Studio is now: ${STG[ev.seq-1]}.`);
+ const b=S.buf.find(x=>x.seq==S.seq+1);if(b){S.buf=S.buf.filter(x=>x!=b);deliver({...b,ver:S.ver})}}
+function emit(n){if(S.role=='CEO')return say('held','The CEO role is read-only. Switch to Owner or Specialist to act.');const ev={id:`evt-${++S.n}-${EV[n]}`,seq:n,ver:S.ver};S.last=ev;deliver(ev);R()}
+const act=f=>{if(S.role=='CEO'){say('held','The CEO role is read-only. Switch to Owner or Specialist to act.')}else f();R()};
+function goLive(){emit(4);if(S.seq>=4)emit(5)}
+function appr(i){act(()=>S.f[i].ap=true)}
+function resolve(id){act(()=>{const e=S.exc.find(x=>x.id==id);S.exc=S.exc.filter(x=>x!=e);S.decided++;
+ if(e.k=='dup')S.merges.push({id:'m'+(S.merges.length+1),t:e.t.replace('Possible duplicate: ',''),before:'2 profiles, 2 class packs',after:'1 profile, packs combined',st:'merged',e});
+ say('applied',e.k=='dup'?'Merged with before and after snapshots saved in the merge ledger.':'Kept as two members. Family members can share an email, so email is never a unique key.')})}
+function undo(i){act(()=>{const m=S.merges[i];if(!locked()){m.st='undone';S.exc.push(m.e);say('applied','Merge undone. The two profiles are restored from the before snapshot.')}
+ else if(S.role!='Specialist')say('blocked','Cutover is locked. A controlled unmerge needs a Specialist.','Switch the role to Specialist.');
+ else{m.st='unmerged (controlled, reason logged)';S.audit++;say('applied','Controlled unmerge recorded in the audit trail.')}})}
+function inject(k){act(()=>{if(k=='stripe'){S.stripe=false}if(k=='hold'){S.tokPct=62}if(k=='conf'){S.f[2].c=.52}if(k=='dup'){S.exc.push({id:'e'+(S.n+++3),k:'dup',t:'Possible duplicate: Dan Kim and Daniel Kim (same card on file)',a:'Merge'})}if(k=='quiet'){S.quiet=true}say('held','Fault injected: '+k+'. Try the next step and read the reason.')})}
+function dTwice(){if(!S.last)return say('held','Complete a step first, then deliver it twice.'),R();deliver({...S.last});R()}
+function ooo(){const n=S.seq+2;if(n>5)return say('held','No later stage to send early.'),R();deliver({id:`evt-ooo-${EV[n]}`,seq:n,ver:S.ver});R()}
+function dlqReplay(i){const d=S.dlq.splice(i,1)[0];deliver({...d.ev,ver:S.ver});R()}
+function replay50(){const a=S.applied.slice(-50);S.replay=`Replayed ${a.length} events from an empty record: stage ${a.length?STG[a[a.length-1].seq-1]:'none'}, version ${a.length}. Matches the live record: ${a.length==S.ver}.`;R()}
+function ext(){act(()=>{S.ext=true;emit(1)})}
+function bill(){act(()=>{S.billRun=true;say('applied','First live billing run done. The rollback window is now closed.')})}
+function rollback(){act(()=>{if(S.seq!=5)return say('held','Nothing to roll back yet.');if(S.billRun)return say('blocked','Rollback window closed after the first live billing run.','Use a controlled correction instead.');S.seq=4;S.ver++;Object.keys(S.seen).forEach(k=>k.includes('cutover')&&delete S.seen[k]);say('applied','Rolled back. The old system is the billing source of record again.')})}
+const money=()=>S.f.filter(need).length;
+function scr0(){return`<div class="pn"><h2>Ingest ${tag(0)}</h2><p>Enter a made-up studio site and watch pricing, classes and policies come in with their source and a confidence score. The scores here are simulated, not calibrated.</p>
+<div class="row"><code>https://example-pilates-studio.test</code><button class="p" onclick="ext()">Extract studio setup</button></div>
+${S.ext?`<table><tr><th>Field</th><th>Value</th><th>Risk</th><th>Confidence</th><th>Route</th></tr>${S.f.map(f=>`<tr><td>${f.n}</td><td>${f.v}</td><td>${f.r}</td><td class="${f.c<.85?'hold':''}">${Math.round(f.c*100)}%</td><td>${need(f)?'Needs owner sign-off':'Auto-accepted'}</td></tr>`).join('')}</table><p class="mu">${tag(1)} Rule: high-risk fields always need sign-off. Confidence only helps low-risk ones.</p>`:''}</div>`}
+function scr1(){return`<div class="pn"><h2>Migration pre-flight ${tag(0)}</h2><p>Sample export: 240 members, 214 memberships. <span class="k ${S.exc.length?'hold':'ok'}">${S.exc.length?S.exc.length+' of 240 need review':'All records reconciled'}</span></p>
+<h3>Exception queue ${tag(1)}</h3>${S.exc.length?`<table>${S.exc.map(e=>`<tr><td>${e.t}</td><td style="width:140px"><button class="s" onclick="resolve('${e.id}')">${e.a}</button></td></tr>`).join('')}</table>`:'<p class="ok">Queue is empty.</p>'}
+<h3 style="margin-top:14px">Merge inspector</h3>${S.merges.length?S.merges.map((m,i)=>`<p><span class="k">${m.t}</span><br>Before: ${m.before}. After: ${m.after}. Status: <b>${m.st}</b> <button class="s" ${m.st!='merged'?'disabled':''} onclick="undo(${i})">${locked()?'Controlled unmerge':'Undo'}</button></p>`).join(''):'<p class="mu">No merges yet. Every merge keeps a snapshot and can be undone until cutover lock.</p>'}
+<button class="p" onclick="emit(2)">Pass pre-flight</button></div>`}
+function scr2(){const w=!S.billRun&&S.seq==5;return`<div class="pn"><h2>Shadow billing and cutover</h2><p>${tag(0)} Replay the last 60 days of the old system's bookings and invoices through Kenko's rules: <b>612 invoices, 609 identical, 3 exceptions.</b> Kenko would have billed the same, with 3 exceptions to review.</p><button class="p" onclick="emit(3)">Run shadow billing</button></div>
+<div class="g2"><div class="pn"><h3>Card-token transfer ${tag(0)}</h3><div class="bar"><i style="width:${S.tokPct}%"></i></div><p>${S.tokPct}% confirmed. Card numbers never touch Kenko; the processor moves tokens.</p><button class="s" onclick="act(()=>S.tokPct=100)">Resume transfer</button></div>
+<div class="pn"><h3>Parallel run and rollback ${tag(1)}</h3><p>Rollback window: <b class="${w?'ok':'mu'}">${S.seq<5?'opens at cutover':w?'open':'closed'}</b>. It closes at the first live billing run, which is the double-billing guard.</p><button class="s" onclick="rollback()">Roll back</button> <button class="s" onclick="bill()">Run first live billing</button></div></div>`}
+function scr3(){return`<div class="pn"><h2>Approve and go live</h2><p>The AI builds the account. You approve ${money()} decisions, each with its source and confidence. ${left()} left.</p>
+<table><tr><th>Decision</th><th>Proposed</th><th>Confidence</th><th></th></tr>${S.f.map((f,i)=>`<tr><td>${f.n}</td><td>${f.v}</td><td class="${f.c<.85?'hold':''}">${Math.round(f.c*100)}%${f.c<.6?' (low)':''}</td><td>${!need(f)?'Auto-accepted':f.ap?'<span class="ok">Approved</span>':`<button class="s" onclick="appr(${i})">Approve</button>`}</td></tr>`).join('')}</table>
+<p><button class="p" onclick="goLive()">Approve and go live</button></p></div>`}
+function scr4(){const e=S.exc.length,used=10+6*S.f.filter(f=>f.ap).length+5*S.decided,d=new Date(2026,11,10+e+(S.tokPct<100?1:0)+(S.stripe?0:2));
+ return`<div class="pn"><h2>Control tower</h2><div class="fn">${STG.map((s,i)=>`<div class="${S.seq>i+1-1&&S.seq>=i+1?'d':S.seq==i?'c':''}">${s}</div>`).join('')}</div>
+<p>Promise clock ${tag(0)}: <b class="k">go-live ${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b>, moved by open exceptions, holds and stalls. Owner time used: <b>${used} of 90 minutes</b>.</p></div>
+<div class="g2"><div class="pn"><h3>Stall radar ${tag(1)}</h3><table><tr><td>Stripe link</td><td class="${S.stripe?'ok':'bad'}">${S.stripe?'Connected':'Stalled 36 hours. Human outreach now.'} <button class="s" ${S.stripe?'disabled':''} onclick="act(()=>S.stripe=true)">Connect</button></td></tr>
+<tr><td>Cutover hold</td><td class="${S.tokPct<100?'hold':'ok'}">${S.tokPct<100?'Holding, tokens '+S.tokPct+'% (hours, not days)':'Clear'}</td></tr><tr><td>Source platform export</td><td class="mu">Illustrative: late exports get a 60-second how-to video and an owner nudge.</td></tr><tr><td>First follow-up</td><td class="mu">Illustrative: scheduled for day 1 from handoff, not week 3 or 4.</td></tr></table></div>
+<div class="pn"><h3>Inject a problem</h3><div class="row"><button class="f s" onclick="inject('stripe')">Stripe stall</button><button class="f s" onclick="inject('hold')">Cutover hold</button><button class="f s" onclick="inject('conf')">Low-confidence policy</button><button class="f s" onclick="inject('dup')">Duplicate member</button><button class="f s" onclick="inject('quiet')">Quiet-hours suppression</button></div>
+<p class="mu">Money problems go to a human immediately. How-to problems get a 60-second video.</p></div></div>`}
+function hood(){const T=[['led','Event ledger'],['sm','State machine'],['dlq','Dead letters'],['mg','Merge ledger'],['pb','Shadow vs live']];let b='';
+ if(S.tab=='led')b=`<div class="row"><button onclick="dTwice()">Deliver twice</button><button onclick="ooo()">Deliver out of order</button><button onclick="replay50()">Replay last 50 events</button></div><p class="mu">${S.replay||'Duplicates are ignored by idempotency key. Early events are held until their predecessor is applied.'}</p><table><tr><th>Event key</th><th>Result</th><th>Detail</th></tr>${S.led.slice(0,12).map(l=>`<tr><td><code>${l.id}</code></td><td>${l.k}</td><td>${l.m}</td></tr>`).join('')||'<tr><td colspan=3>No events yet.</td></tr>'}</table>`;
+ if(S.tab=='sm')b=`<p>Record version <code>v${S.ver}</code>, stage <b>${S.seq?STG[S.seq-1]:'Not started'}</b>. Each transition takes the current state plus an event and returns a new state. Held events: ${S.buf.length}.</p><p class="mu">Next: ${EV[S.seq+1]||'none'}. Gate now: ${(gate(S.seq+1)||{code:'clear'}).code}.</p>`;
+ if(S.tab=='dlq')b=S.dlq.length?`<table>${S.dlq.map((d,i)=>`<tr><td><code>${d.ev.id}</code></td><td><b>${d.r.code}</b>: ${d.r.msg}<br><span class="mu">Fix: ${d.r.fix}</span></td><td><button class="s" onclick="dlqReplay(${i})">Replay</button></td></tr>`).join('')}</table>`:'<p>Dead-letter queue is empty. Blocked events land here with a reason code and a fix.</p>';
+ if(S.tab=='mg')b=S.merges.length?`<table><tr><th>Merge</th><th>Before</th><th>After</th><th>Status</th></tr>${S.merges.map(m=>`<tr><td>${m.t}</td><td>${m.before}</td><td>${m.after}</td><td>${m.st}</td></tr>`).join('')}</table><p class="mu">Undo until cutover lock. After lock, unmerge is controlled and needs a Specialist.</p>`:'<p>No merges yet. Resolve the duplicate on Migration pre-flight.</p>';
+ if(S.tab=='pb')b=`<p class="mu">Shadow mode for 48 hours: this is what would send, to whom, before anything is switched on.</p><table><tr><th>Member</th><th>Message</th><th>Status</th></tr><tr><td>Maya T.</td><td>Welcome</td><td class="ok">Would send now</td></tr><tr><td>Leo P. (Singapore)</td><td>Class reminder</td><td class="hold">Blocked: quiet hours 21:00 to 08:00 local. Rescheduled 08:00.</td></tr><tr><td>Anita R.</td><td>Review request</td><td class="hold">Blocked: frequency cap. Rescheduled.</td></tr>${S.quiet?'<tr><td>Chen W.</td><td>Offer</td><td class="hold">Blocked: quiet hours, local 23:10. Rescheduled, not dropped.</td></tr>':''}</table>`;
+ return`<section class="hood"><h2>Under the hood</h2><p class="mu" style="color:#9cc2ca">Real logic: state machine, gates, idempotency, approvals, merges. Simulated: extraction, token transfer, billing.</p><div class="row">${T.map(t=>`<button class="${S.tab==t[0]?'on':''}" onclick="S.tab='${t[0]}';R()">${t[1]}</button>`).join('')}</div><div style="margin-top:12px">${b}</div></section>`}
+function R(){document.getElementById('aud').textContent='Audit log: '+S.audit+' entries';document.getElementById('lensb').textContent=S.lens=='exec'?'Open under the hood':'Back to executive view';
+ const n=S.note;document.getElementById('app').innerHTML=`<nav>${NAMES.map((t,i)=>`<button class="${S.scr==i?'on':''}" onclick="S.scr=${i};R()">${i+1}. ${t}</button>`).join('')}</nav>${n?`<div class="note ${n.k}" role="status"><b>${n.m}</b>${n.fix?'<br>Fix: '+n.fix:''}</div>`:''}${[scr0,scr1,scr2,scr3,scr4][S.scr]()}${S.lens=='hood'?hood():''}`}
+R();
+</script></body></html>
