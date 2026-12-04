@@ -88,7 +88,7 @@ const init=()=>({
   seq:0, ver:0, n:0, excN:2,
   seen:{}, buf:[], dlq:[], led:[], applied:[], audit:0,
   note:null, tab:'led', replay:'', last:null,
-  ext:false, tokPct:100, stripe:true, billRun:false, quiet:false,
+  ext:false, csv:null, tokPct:100, stripe:true, billRun:false, quiet:false,
   f:[
     {n:'Class descriptions',v:'38 classes',r:'low',c:.94},
     {n:'Pricing, 10-class pack',v:'$180',r:'high',c:.91},
@@ -155,7 +155,6 @@ function deliver(ev){
   L(ev,'applied','Applied, record now v'+S.ver);
   say('applied',`${EV[ev.seq]} applied. Studio stage is now: ${STG[ev.seq-1]}.`);
 
-  // Drain any contiguous buffered events now unlocked
   let nextB=S.buf.find(x=>x.seq==S.seq+1);
   while(nextB){
     S.buf=S.buf.filter(x=>x.id!==nextB.id);
@@ -202,7 +201,7 @@ function resolve(id){
     if(e.k=='dup'){
       S.merges.push({
         id:'m'+(S.merges.length+1),
-        t:e.t.replace('Possible duplicate: ',''),
+        t:e.t.replace(/^Possible duplicate[^:]*:\s*/i,''),
         before:'2 profiles, 2 class packs (unmerged)',
         after:'1 canonical profile, class packs combined',
         st:'merged',
@@ -268,6 +267,59 @@ function replay50(){
 
 function ext(){act(()=>{S.ext=true;emit(1)})}
 
+function downloadSampleCSV(){
+  const csv=[
+    'Name,Email,Phone,Membership,Remaining_Credits,Expiry',
+    'A. Rao,rao.family@example.test,+91-98450-11001,10-Class Reformer Pack,6,2027-02-15',
+    'S. Rao,rao.family@example.test,+91-98450-11002,10-Class Reformer Pack,4,2027-02-15',
+    'Priya S.,priya.s@example.test,+91-98450-22019,Unlimited Monthly,Active,2027-01-10',
+    'Priya Sharma,priya.sharma@example.test,+91-98450-22019,Intro 3-Pack,2,2027-01-05',
+    'Maya Thomas,maya.t@example.test,+91-98450-33044,10-Class Reformer Pack,9,2027-03-01',
+    'Leo Pereira,leo.p@example.test,+65-8123-4501,Unlimited Monthly,Active,2027-01-20',
+    'Anita Reddy,anita.r@example.test,+91-98450-44088,5-Class Pack,3,2027-01-28',
+    'Chen Wei,chen.w@example.test,+65-9111-7782,10-Class Reformer Pack,7,2027-02-22'
+  ].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='harbor-reformer-members.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  say('applied','Downloaded harbor-reformer-members.csv (8 rows, including 1 household email & 1 duplicate phone). Re-upload it to test live parsing.');
+  R();
+}
+
+function handleCSV(input){
+  const file=input.files?.[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=String(e.target.result).trim().split(/\r?\n/);
+    const headers=lines[0].split(',').map(h=>h.trim().toLowerCase());
+    const rows=lines.slice(1).filter(Boolean).map(l=>l.split(',').map(c=>c.trim()));
+    const seenEmail={},seenPhone={},newExc=[];
+    rows.forEach((r,idx)=>{
+      const name=r[0]||`Member ${idx+1}`;
+      const email=(headers.indexOf('email')>=0?r[headers.indexOf('email')]:r[1])||'';
+      const phone=(headers.indexOf('phone')>=0?r[headers.indexOf('phone')]:r[2])||'';
+      if(email&&seenEmail[email]){
+        newExc.push({id:'csv_e_'+idx,k:'fam',t:`Shared household email in ${file.name}: ${seenEmail[email]} and ${name} (${email})`,a:'Keep separate'});
+      }else if(email){seenEmail[email]=name}
+      if(phone&&seenPhone[phone]){
+        newExc.push({id:'csv_p_'+idx,k:'dup',t:`Possible duplicate in ${file.name}: ${seenPhone[phone]} and ${name} (same phone ${phone})`,a:'Merge'});
+      }else if(phone){seenPhone[phone]=name}
+    });
+    act(()=>{
+      S.ext=true;
+      S.csv={name:file.name,total:rows.length};
+      S.exc=newExc;
+      if(S.seq<1)emit(1);
+      say('applied',`Parsed ${rows.length} rows from "${file.name}" in-browser (zero server upload). Found ${newExc.length} exception(s).`);
+    });
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
 function bill(){
   act(()=>{
     if(S.seq<5)return say('held','Studio must reach Live cutover before running first live billing.');
@@ -291,8 +343,16 @@ const money=()=>S.f.filter(need).length;
 function scr0(){
   return`<div class="pn">
     <h2>1. Ingest into Studio AI Knowledge Base ${tag(0)}</h2>
-    <p>Enter a studio URL and Google profile to extract classes, pricing, and policies with provenance and simulated confidence scores (uncalibrated in this prototype).</p>
-    <div class="row"><code>https://harbor-reformer-studio.test</code><button class="p" onclick="ext()">Extract studio setup</button></div>
+    <p>Enter a studio URL and Google profile to extract classes, pricing, and policies with provenance and simulated confidence scores (uncalibrated in this prototype), or test live in-browser CSV parsing.</p>
+    <div class="row">
+      <code>https://harbor-reformer-studio.test</code>
+      <button class="p" onclick="ext()">Extract studio setup</button>
+      <button class="s" onclick="downloadSampleCSV()">Download sample CSV</button>
+      <label style="border:1px solid var(--ink);background:#fff;color:var(--ink);padding:3px 9px;border-radius:6px;font-size:13px;cursor:pointer">
+        Upload member CSV
+        <input type="file" accept=".csv" hidden onchange="handleCSV(this)">
+      </label>
+    </div>
     ${S.ext?`<table>
       <tr><th>Field</th><th>Extracted Value</th><th>Risk Tier</th><th>Confidence (sim)</th><th>Approval Route</th></tr>
       ${S.f.map(f=>`<tr><td>${f.n}</td><td>${f.v}</td><td>${f.r}</td><td class="${f.c<.85?'hold':''}">${Math.round(f.c*100)}%</td><td>${need(f)?'Needs owner sign-off':'Auto-accepted'}</td></tr>`).join('')}
@@ -302,11 +362,12 @@ function scr0(){
 }
 
 function scr1(){
+  const csvInfo=S.csv?`Uploaded file <code>${S.csv.name}</code> (${S.csv.total} rows parsed in-browser). `:'Sample export: <b>240 members</b>, <b>214 active memberships</b> vs. <b>'+(214-S.exc.length)+' matched</b>. ';
   return`<div class="pn">
     <h2>2. Migration pre-flight ${tag(0)}</h2>
-    <p>Sample export: <b>240 members</b>, <b>214 active memberships</b> vs. <b>${214-S.exc.length} matched</b>. <span class="k ${S.exc.length?'hold':'ok'}">${S.exc.length?S.exc.length+' of 240 need review':'All records reconciled'}</span></p>
+    <p>${csvInfo}<span class="k ${S.exc.length?'hold':'ok'}">${S.exc.length?S.exc.length+' exception(s) need review':'All records reconciled'}</span></p>
     <h3>Exception queue ${tag(1)}</h3>
-    ${S.exc.length?`<table>${S.exc.map(e=>`<tr><td>${e.t}</td><td style="width:150px"><button class="s" onclick="resolve('${e.id}')">${e.a}</button></td></tr>`).join('')}</table>`:'<p class="ok">Queue is empty—all 214 memberships reconciled.</p>'}
+    ${S.exc.length?`<table>${S.exc.map(e=>`<tr><td>${e.t}</td><td style="width:150px"><button class="s" onclick="resolve('${e.id}')">${e.a}</button></td></tr>`).join('')}</table>`:'<p class="ok">Queue is empty—all exceptions resolved.</p>'}
     <h3 style="margin-top:14px">Merge inspector ${tag(1)}</h3>
     ${S.merges.length?S.merges.map((m,i)=>`<p><span class="k">${m.t}</span><br>Before: ${m.before}. After: ${m.after}. Status: <b>${m.st}</b> <button class="s" ${m.st!='merged'?'disabled':''} onclick="undo(${i})">${locked()?'Controlled unmerge':'Undo merge'}</button></p>`).join(''):'<p class="mu">No merges yet. Every merge stores before-and-after snapshots and supports one-click undo until cutover lock.</p>'}
     <p style="margin-top:12px"><button class="p" onclick="emit(2)">Pass pre-flight</button></p>
